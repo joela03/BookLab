@@ -1,4 +1,6 @@
+from pathlib import Path
 import numpy as np
+from sentence_transformers import SentenceTransformer
 
 # Matrix factorisation model
 class MF:
@@ -26,3 +28,21 @@ class MF:
 
     def score(self, user):                              # scores for all items
         return self.mu + self.bu[user] + self.bi + self.Q @ self.P[user]
+
+class ContentEmbed:
+    def __init__(self, model_name="all-MiniLM-L6-v2", cache="data/embeddings.npy"):
+        self.model_name, self.cache = model_name, Path(cache)
+
+    def fit(self, texts):
+        if self.cache.exists():
+            self.emb = np.load(self.cache)               # reuse saved embeddings
+        else:
+            model = SentenceTransformer(self.model_name)
+            self.emb = model.encode(texts, normalize_embeddings=True)
+            self.cache.parent.mkdir(parents=True, exist_ok=True)
+            np.save(self.cache, self.emb)
+        return self
+
+    def score(self, liked_idx):
+        profile = self.emb[liked_idx].mean(axis=0)       # taste = average of liked books
+        return self.emb @ profile                        # cosine, since vectors are unit length
