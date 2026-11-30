@@ -21,3 +21,8 @@ def simulated_power(delta, sigma, n, alpha=0.05, n_sims=2000, seed=0):
         if stats.ttest_ind(treat, control).pvalue < alpha:
             hits += 1
     return hits / n_sims
+
+# Validate the formula with the simulation
+n = n_per_arm(0.158, 0.5)
+print(n) # ~ 159 title weeks per arm needed
+print(simulated_power(0.158, 0.5, int(n))) # ~ simulation detects the effect 80% of the time matching the formula
