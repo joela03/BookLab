@@ -8,7 +8,7 @@ GENRE_ELASTICITY = {"fiction": -1.2, "thriller": -1.8, "children": -0.8, "nonfic
 def simulate_sales(n_titles=300, n_weeks=104, theta=0.4, sigma=0.25, seed=42):
     rng = np.random.default_rng(seed)            # reproducible randomness
     genres = rng.choice(list(GENRE_ELASTICITY), size=n_titles)
-    alpha = rng.normal(3.0, 0.7, size=n_titles)  # baseline popularity
+    alpha = rng.normal(8.0, 0.7, size=n_titles)  # baseline popularity
     base_price = rng.uniform(6, 20, size=n_titles).round(2)
     launch = rng.integers(-40, 60, size=n_titles)  # launch week
 
