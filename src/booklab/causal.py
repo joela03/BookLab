@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
 from scipy.optimize import minimize
+from booklab.simulate import GENRE_ELASTICITY
 
 def did(df, treated_titles, t0, outcome="ln_q"):
     d = df.copy()
@@ -44,3 +45,17 @@ def synthetic_weights(y_treated_pre, Y_donors_pre):
 def synthetic_gap(y_treated, Y_donors, t0):
     w = synthetic_weights(y_treated[:t0], Y_donors[:t0])
     return y_treated - Y_donors @ w  
+
+def apply_price_cut(df, treated_titles, t0, cut=0.15):
+    """Cut price for treated titles from week t0 and move units by the true elasticity."""
+    d = df.copy()
+    mask = d["title"].isin(treated_titles) & (d["week"] >= t0)
+    eps = d.loc[mask, "genre"].map(GENRE_ELASTICITY)           # true elasticity per row
+    d.loc[mask, "price"] = d.loc[mask, "price"] * (1 - cut)
+    d.loc[mask, "units"] = (d.loc[mask, "units"] * (1 - cut) ** eps).round().clip(lower=1)
+    return d
+
+def eligible_titles(df, t0, window=12):
+    """Titles on sale at least `window` weeks before t0, so each has a pre-period."""
+    first_week = df.groupby("title")["week"].min()
+    return first_week[first_week <= t0 - window].index
