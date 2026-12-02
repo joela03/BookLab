@@ -9,6 +9,14 @@ def recommend(scores, seen_idx, k=10):
 def zscore(x):
     return (x - x.mean()) / (x.std() + 1e-9)
 
+class Popularity:
+    def fit(self, train, n_items, pos_threshold=4):
+        pos = train[train["rating"] >= pos_threshold]
+        self.counts = np.bincount(pos["i"].to_numpy(), minlength=n_items).astype(float)
+        return self
+    def score(self, user, liked_idx=None):
+        return self.counts
+
 # Matrix factorisation model
 class MF:
     def __init__(self, n_users, n_items, k=32, lr=0.01, reg=0.05, epochs=20, seed=0):
