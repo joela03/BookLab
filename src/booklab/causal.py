@@ -23,6 +23,7 @@ def event_study(df, treated_titles, t0, window=12):
     d = df.copy()
     d["ln_q"] = np.log(d["units"])
     d["treated"] = d["title"].isin(treated_titles).astype(int)
+    # NOTE: weeks further than `window` from t0 are pooled into the end bins (-window and +window)
     d["rel"] = (d["week"] - t0).clip(-window, window)
     terms = []
     for k in range(-window, window + 1):
