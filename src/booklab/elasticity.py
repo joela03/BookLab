@@ -1,4 +1,4 @@
-from simulate import simulate_sales, GENRE_ELASTICITY
+from booklab.simulate import simulate_sales, GENRE_ELASTICITY
 
 import numpy as np
 import pandas as pd
