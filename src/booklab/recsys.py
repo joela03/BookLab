@@ -37,6 +37,7 @@ class ContentEmbed:
         if self.cache.exists():
             self.emb = np.load(self.cache)               # reuse saved embeddings
         else:
+            from sentence_transformers import SentenceTransformer   # import only when needed
             model = SentenceTransformer(self.model_name)
             self.emb = model.encode(texts, normalize_embeddings=True)
             self.cache.parent.mkdir(parents=True, exist_ok=True)
