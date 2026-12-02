@@ -24,12 +24,12 @@ def optimal_price(cost, elasticity):
     return cost * elasticity / (1 + elasticity)
 
 # Run and compare elasticity
+if __name__ == "__main__":
+    df = simulate_sales()
+    naive = fit_elasticity(df, control_marketing=False, by_genre=False)
+    full  = fit_elasticity(df, control_marketing=True,  by_genre=True)
+    print(naive.params["ln_p"], naive.conf_int().loc["ln_p"].values)
+    print(full.params.filter(like="ln_p"))
 
-df = simulate_sales()
-naive = fit_elasticity(df, control_marketing=False, by_genre=False)
-full  = fit_elasticity(df, control_marketing=True,  by_genre=True)
-print(naive.params["ln_p"], naive.conf_int().loc["ln_p"].values)
-print(full.params.filter(like="ln_p"))
-
-# Check per gene confidence intervals
-print(full.conf_int().filter(like="ln_p", axis=0))
+    # Check per gene confidence intervals
+    print(full.conf_int().filter(like="ln_p", axis=0))

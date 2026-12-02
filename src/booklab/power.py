@@ -45,9 +45,10 @@ def power_curve_plot(elasticity=-1.5, sigma=0.5, cuts=(0.05, 0.10, 0.15),
     return fig
 
 # Validate the formula with the simulation
-n = n_per_arm(0.158, 0.5)
-print(n) # ~ 159 title weeks per arm needed
-print(simulated_power(0.158, 0.5, int(n))) # ~ simulation detects the effect 80% of the time matching the formula
+if __name__ == "__main__":
+    n = n_per_arm(0.158, 0.5)
+    print(n) # ~ 159 title weeks per arm needed
+    print(simulated_power(0.158, 0.5, int(n))) # ~ simulation detects the effect 80% of the time matching the formula
 
-# Run plot
-power_curve_plot()
+    # Run plot
+    power_curve_plot()
