@@ -1,6 +1,13 @@
 from pathlib import Path
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
+def recommend(scores, seen_idx, k=10):
+    scores = np.asarray(scores, dtype=float).copy()
+    scores[np.asarray(seen_idx, dtype=int)] = -np.inf        # never recommend seen books
+    return np.argsort(-scores)[:k]
+
+def zscore(x):
+    return (x - x.mean()) / (x.std() + 1e-9)
 
 # Matrix factorisation model
 class MF:
@@ -13,7 +20,7 @@ class MF:
 
     def fit(self, u, i, r):                             # arrays of user ids, item ids, ratings
         self.mu = r.mean()
-        rng = np.random.default_rng(1)
+        rng = np.random.default_rng(self.seed+ 1)
         for ep in range(self.epochs):
             for idx in rng.permutation(len(r)):         # shuffle each epoch
                 a, b = u[idx], i[idx]
