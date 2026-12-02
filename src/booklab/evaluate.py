@@ -1,6 +1,8 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from booklab.metrics import recall_at_k, ndcg_at_k
+from booklab.recsys import recommend
 
 JUNK_TAGS = {"to-read", "currently-reading", "favorites", "favourites", "books-i-own", "owned",
              "default", "kindle", "ebook", "ebooks", "library", "audiobook", "audiobooks",
@@ -28,3 +30,32 @@ def build_book_text(books, data_dir="data", n_tags=10):
     top = bt.groupby("goodreads_book_id").head(n_tags)
     tag_text = top.groupby("goodreads_book_id")["tag_name"].apply(lambda s: ", ".join(s))
     return [f"{r.title}. {r.authors}. {tag_text.get(r.goodreads_book_id, '')}" for r in books.itertuples()]
+
+def make_split(ratings, test_frac=0.2, seed=0, pos_threshold=4):
+    """Hold out ~20% of each user's positive ratings (at least 1). Everything else is train."""
+    rng = np.random.default_rng(seed)
+    r = ratings.copy()
+    r["rand"] = rng.random(len(r))
+    pos = r[r["rating"] >= pos_threshold]
+    g = pos.groupby("u")["rand"]
+    rank, n = g.rank(method="first"), g.transform("size")
+    test_idx = rank.index[rank <= np.maximum(1, np.floor(test_frac * n))]
+    return r.drop(test_idx).drop(columns="rand"), r.loc[test_idx].drop(columns="rand")
+
+def evaluate(model, train, test, users, k=10, item_subset=None, pos_threshold=4):
+    seen = train.groupby("u")["i"].apply(lambda s: s.to_numpy()).to_dict()
+    liked = (train[train["rating"] >= pos_threshold]
+             .groupby("u")["i"].apply(lambda s: s.to_numpy()).to_dict())
+    relevant = test.groupby("u")["i"].apply(list).to_dict()
+    empty = np.array([], dtype=int)
+    rec, ndcg = [], []
+    for u in users:
+        rel = relevant.get(u, [])
+        if item_subset is not None:                          
+            rel = [i for i in rel if item_subset[i]]
+        if not rel:
+            continue
+        scores = model.score(u, liked.get(u, empty))
+        top = recommend(scores, seen.get(u, empty), k)
+        rec.append(recall_at_k(top, rel, k)); ndcg.append(ndcg_at_k(top, rel, k))
+    return float(np.mean(rec)), float(np.mean(ndcg)), len(rec)
