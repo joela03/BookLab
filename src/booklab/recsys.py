@@ -62,3 +62,10 @@ class ContentEmbed:
     def score(self, liked_idx):
         profile = self.emb[liked_idx].mean(axis=0)       # taste = average of liked books
         return self.emb @ profile                        # cosine, since vectors are unit length
+
+class Hybrid:
+    def __init__(self, mf, content, alpha=0.5):
+        self.mf, self.content, self.alpha = mf, content, alpha
+    def score(self, user, liked_idx):
+        return (self.alpha * zscore(self.mf.score(user))
+                + (1 - self.alpha) * zscore(self.content.score(user, liked_idx)))
