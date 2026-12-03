@@ -8,28 +8,38 @@ JUNK_TAGS = {"to-read", "currently-reading", "favorites", "favourites", "books-i
              "default", "kindle", "ebook", "ebooks", "library", "audiobook", "audiobooks",
              "owned-books", "my-books", "to-buy", "wish-list", "i-own", "audio", "e-book"}
 
-def load_goodbooks(data_dir="data", n_users=3000, min_ratings=20, seed=0):
+def load_goodbooks(data_dir="data", n_users=10000, min_ratings=20, seed=0):
     data_dir = Path(data_dir)
-    books = pd.read_csv(data_dir / "books.csv").sort_values("book_id").reset_index(drop=True)
-    book_to_i = {b: i for i, b in enumerate(books["book_id"])}     # row order == item index
+    books = pd.read_csv(data_dir / "books.csv")
+    key = "id" if "id" in books.columns else "book_id"                  # the id that ratings.csv uses
+    gr_col = "goodreads_book_id" if "goodreads_book_id" in books.columns else "book_id"  # the id book_tags.csv uses
+    books = books.sort_values(key).reset_index(drop=True)
+    book_to_i = {b: i for i, b in enumerate(books[key])}
     ratings = pd.read_csv(data_dir / "ratings.csv")
     counts = ratings.groupby("user_id").size()
     eligible = counts[counts >= min_ratings].index.to_numpy()
     rng = np.random.default_rng(seed)
     chosen = rng.choice(eligible, size=min(n_users, len(eligible)), replace=False)
     ratings = ratings[ratings["user_id"].isin(chosen)].copy()
-    ratings["u"] = ratings["user_id"].astype("category").cat.codes
     ratings["i"] = ratings["book_id"].map(book_to_i)
+    print("ratings with unknown book:", ratings["i"].isna().sum())   # temporary check
+    ratings = ratings.dropna(subset=["i"]).copy()
+    ratings["i"] = ratings["i"].astype(int)
+    ratings["u"] = ratings["user_id"].astype("category").cat.codes   # after dropping, so ids stay contiguous
     return ratings[["u", "i", "rating"]].reset_index(drop=True), books
 
 def build_book_text(books, data_dir="data", n_tags=10):
     data_dir = Path(data_dir)
+    gr_col = "goodreads_book_id" if "goodreads_book_id" in books.columns else "book_id"
+
     bt = pd.read_csv(data_dir / "book_tags.csv").merge(pd.read_csv(data_dir / "tags.csv"), on="tag_id")
     bt = bt[~bt["tag_name"].isin(JUNK_TAGS)]
     bt = bt.sort_values(["goodreads_book_id", "count"], ascending=[True, False])
     top = bt.groupby("goodreads_book_id").head(n_tags)
     tag_text = top.groupby("goodreads_book_id")["tag_name"].apply(lambda s: ", ".join(s))
-    return [f"{r.title}. {r.authors}. {tag_text.get(r.goodreads_book_id, '')}" for r in books.itertuples()]
+
+    return [f"{title}. {authors}. {tag_text.get(gid, '')}"
+            for title, authors, gid in zip(books["title"], books["authors"], books[gr_col])]
 
 def make_split(ratings, test_frac=0.2, seed=0, pos_threshold=4):
     """Hold out ~20% of each user's positive ratings (at least 1). Everything else is train."""
