@@ -20,6 +20,7 @@ class Popularity:
 # Matrix factorisation model
 class MF:
     def __init__(self, n_users, n_items, k=32, lr=0.01, reg=0.05, epochs=20, seed=0):
+        self.seed=seed
         rng = np.random.default_rng(seed)
         self.P = rng.normal(0, 0.1, (n_users, k))     # user factors
         self.Q = rng.normal(0, 0.1, (n_items, k))     # item factors
@@ -27,6 +28,7 @@ class MF:
         self.lr, self.reg, self.epochs = lr, reg, epochs
 
     def fit(self, u, i, r):                             # arrays of user ids, item ids, ratings
+        u, i, r = np.asarray(u), np.asarray(i), np.asarray(r, dtype=float)
         self.mu = r.mean()
         rng = np.random.default_rng(self.seed+ 1)
         for ep in range(self.epochs):
@@ -41,7 +43,7 @@ class MF:
                 self.bi[b] += self.lr * (e - self.reg * self.bi[b])
         return self
 
-    def score(self, user):                              # scores for all items
+    def score(self, user, liked_idx=None):                              # scores for all items
         return self.mu + self.bu[user] + self.bi + self.Q @ self.P[user]
 
 class ContentEmbed:
@@ -59,9 +61,10 @@ class ContentEmbed:
             np.save(self.cache, self.emb)
         return self
 
-    def score(self, liked_idx):
-        profile = self.emb[liked_idx].mean(axis=0)       # taste = average of liked books
-        return self.emb @ profile                        # cosine, since vectors are unit length
+    def score(self, user, liked_idx):
+        if len(liked_idx) == 0:
+            return np.zeros(len(self.emb))
+        return self.emb @ self.emb[liked_idx].mean(axis=0)                        # cosine, since vectors are unit length
 
 class Hybrid:
     def __init__(self, mf, content, alpha=0.5):
